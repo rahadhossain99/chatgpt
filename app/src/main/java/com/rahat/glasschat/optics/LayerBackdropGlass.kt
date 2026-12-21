@@ -7,7 +7,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -35,7 +34,6 @@ class LayerBackdropState(
 ) {
     var originInWindow: Offset by mutableStateOf(Offset.Zero)
     var hasRecorded: Boolean by mutableStateOf(false)
-    var frameVersion: Long by mutableLongStateOf(0L)
 }
 
 @Composable
@@ -53,7 +51,6 @@ fun Modifier.recordBackdrop(state: LayerBackdropState): Modifier = this
             this@drawWithContent.drawContent()
         }
         state.hasRecorded = true
-        state.frameVersion = state.frameVersion + 1L
         drawLayer(state.layer)
     }
 
@@ -99,10 +96,6 @@ fun Modifier.appleLiquidGlass(
             val w = size.width
             val h = size.height
             if (w <= 1f || h <= 1f) return@drawBehind
-
-            // Read frameVersion inside draw phase so glass stays live during every scroll/animation frame
-            @Suppress("UNUSED_VARIABLE")
-            val tick = backdrop.frameVersion
 
             val canUseLiveBackdrop =
                 backdrop.hasRecorded &&

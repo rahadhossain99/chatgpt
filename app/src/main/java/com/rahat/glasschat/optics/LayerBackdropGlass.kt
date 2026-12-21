@@ -7,6 +7,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -15,7 +16,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asComposeRenderEffect
@@ -35,6 +35,7 @@ class LayerBackdropState(
 ) {
     var originInWindow: Offset by mutableStateOf(Offset.Zero)
     var hasRecorded: Boolean by mutableStateOf(false)
+    var frameVersion: Long by mutableLongStateOf(0L)
 }
 
 @Composable
@@ -52,6 +53,7 @@ fun Modifier.recordBackdrop(state: LayerBackdropState): Modifier = this
             this@drawWithContent.drawContent()
         }
         state.hasRecorded = true
+        state.frameVersion = state.frameVersion + 1L
         drawLayer(state.layer)
     }
 
@@ -60,8 +62,7 @@ fun Modifier.appleLiquidGlass(
     backdrop: LayerBackdropState,
     config: AppleGlassConfig = LocalAppleGlassConfig.current,
     shape: CornerBasedShape = RoundedCornerShape(percent = 50),
-    tintColor: Color = LocalAppleColors.current.glassTint,
-    frozen: Boolean = false
+    tintOverride: Color? = null
 ): Modifier {
     val context = LocalContext.current
     val colors = LocalAppleColors.current
@@ -69,35 +70,39 @@ fun Modifier.appleLiquidGlass(
     val tier = remember(context, config.style) { resolveGlassRenderTier(context, config.style) }
     val samplerLayer = rememberGraphicsLayer()
     var selfPositionInWindow by remember { mutableStateOf(Offset.Zero) }
-    var selfSize by remember { mutableStateOf(Size.Zero) }
+
+    val resolvedTint = tintOverride ?: if (colors.isLight) {
+        Color.White.copy(alpha = config.tintAlphaLight.coerceIn(0.15f, 0.85f))
+    } else {
+        Color.White.copy(alpha = config.tintAlphaDark.coerceIn(0.08f, 0.40f))
+    }
 
     val specularBrush = remember(colors.isLight) {
         Brush.linearGradient(
             colors = listOf(
-                Color.White.copy(alpha = if (colors.isLight) 0.90f else 0.36f),
-                Color.White.copy(alpha = if (colors.isLight) 0.18f else 0.08f),
-                Color.White.copy(alpha = if (colors.isLight) 0.45f else 0.18f)
+                Color.White.copy(alpha = if (colors.isLight) 0.92f else 0.42f),
+                Color.White.copy(alpha = if (colors.isLight) 0.22f else 0.10f),
+                Color.White.copy(alpha = if (colors.isLight) 0.52f else 0.22f)
             )
         )
     }
-    val outerRimColor = remember(colors.isLight, config.outerRimAlphaLight, config.outerRimAlphaDark) {
-        if (colors.isLight) {
-            Color.Black.copy(alpha = config.outerRimAlphaLight)
-        } else {
-            Color.Black.copy(alpha = config.outerRimAlphaDark)
-        }
+    val outerRimColor = remember(colors.isLight) {
+        if (colors.isLight) Color.Black.copy(alpha = 0.10f) else Color.White.copy(alpha = 0.14f)
     }
 
     return this
         .onGloballyPositioned { coords ->
             selfPositionInWindow = coords.positionInWindow()
-            selfSize = Size(coords.size.width.toFloat(), coords.size.height.toFloat())
         }
         .clip(shape)
         .drawBehind {
             val w = size.width
             val h = size.height
             if (w <= 1f || h <= 1f) return@drawBehind
+
+            // Read frameVersion inside draw phase so glass stays live during every scroll/animation frame
+            @Suppress("UNUSED_VARIABLE")
+            val tick = backdrop.frameVersion
 
             val canUseLiveBackdrop =
                 backdrop.hasRecorded &&
@@ -110,34 +115,29 @@ fun Modifier.appleLiquidGlass(
                 val br = shape.bottomEnd.toPx(size, density)
                 val bl = shape.bottomStart.toPx(size, density)
 
-                if (!frozen) {
-                    val effect = buildLiquidGlassRenderEffect(
-                        widthPx = w,
-                        heightPx = h,
-                        topLeftRadiusPx = tl,
-                        topRightRadiusPx = tr,
-                        bottomRightRadiusPx = br,
-                        bottomLeftRadiusPx = bl,
-                        density = density.density,
-                        config = config,
-                        enableRefraction = (tier == GlassRenderTier.LIQUID_AGSL)
-                    )
-                    samplerLayer.renderEffect = effect.asComposeRenderEffect()
-                    val delta = backdrop.originInWindow - selfPositionInWindow
-                    samplerLayer.record {
-                        translate(left = delta.x, top = delta.y) {
-                            drawLayer(backdrop.layer)
-                        }
+                val effect = buildLiquidGlassRenderEffect(
+                    widthPx = w,
+                    heightPx = h,
+                    topLeftRadiusPx = tl,
+                    topRightRadiusPx = tr,
+                    bottomRightRadiusPx = br,
+                    bottomLeftRadiusPx = bl,
+                    density = density.density,
+                    config = config,
+                    enableRefraction = (tier == GlassRenderTier.LIQUID_AGSL)
+                )
+                samplerLayer.renderEffect = effect.asComposeRenderEffect()
+                val delta = backdrop.originInWindow - selfPositionInWindow
+                samplerLayer.record {
+                    translate(left = delta.x, top = delta.y) {
+                        drawLayer(backdrop.layer)
                     }
                 }
                 drawLayer(samplerLayer)
-                drawRect(color = tintColor, size = size)
+                drawRect(color = resolvedTint, size = size)
             } else {
-                val fallbackAlpha = if (tier == GlassRenderTier.OPAQUE_ACCESSIBLE) 0.98f else 0.90f
-                drawRect(
-                    color = colors.surface.copy(alpha = fallbackAlpha),
-                    size = size
-                )
+                val fallbackAlpha = if (tier == GlassRenderTier.OPAQUE_ACCESSIBLE) 0.98f else 0.88f
+                drawRect(color = colors.surface.copy(alpha = fallbackAlpha), size = size)
             }
         }
         .border(width = 1.0.dp, color = outerRimColor, shape = shape)

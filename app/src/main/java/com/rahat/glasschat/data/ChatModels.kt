@@ -67,12 +67,24 @@ object SampleChatRepository {
                 text = "I'm doing great! Thanks for asking. \uD83D\uDE0A How about you? How's your day going?",
                 isUser = false,
                 timestampMillis = now - 45_000L
+            ),
+            ChatMessage(
+                id = "m-4",
+                text = "সাদা পৃষ্ঠে লিকুইড গ্লাস ব্লার কীভাবে কাজ করে?",
+                isUser = true,
+                timestampMillis = now - 30_000L
+            ),
+            ChatMessage(
+                id = "m-5",
+                text = "উপরের ও নিচের গ্লাস পিলগুলো বাস্তব ব্যাকড্রপ ক্যাপচার করে হার্ডওয়্যার ব্লার ও AGSL লেন্স রিফ্র্যাকশন প্রয়োগ করে। স্ক্রল করে দেখো — মেসেজগুলো গ্লাসের নিচে গিয়ে মসৃণভাবে ব্লার হয়ে যাবে!",
+                isUser = false,
+                timestampMillis = now - 15_000L
             )
         )
         return listOf(
             ChatThread("t-01", "Greeting in Bengali", "হেই! কেমন আছো?", greetingMessages),
             thread("t-02", "ইমেজ জেনারেশন অনুরোধ", "আপনার পছন্দের স্টাইল বলুন, আমি প্রম্পট সাজিয়ে দিচ্ছি।", now - 300_000L),
-            thread("t-03", "সাদা পৃষ্ঠে লিকুইড গ্লাস বোঝা যায় না কেন", "হালকা ব্যাকগ্রাউন্ডে সূক্ষ্ম আউটার ডার্ক রিম ও স্পেকুলার হাইলাইট দিলে গভীরতা স্পষ্ট হয়।", now - 600_000L),
+            thread("t-03", "সাদা পৃষ্ঠে লিকুইড গ্লাস বোঝা যায় না কেন", "হালকা ব্যাকগ্রাউন্ডে ৪২% ট্রান্সলুসেন্ট টিন্ট, ডুয়াল রিম ও AGSL লেন্স রিফ্র্যাকশন দিলে গভীরতা স্পষ্ট হয়।", now - 600_000L),
             thread("t-04", "আয়াতভিত্তিক ডিজাইন", "মিনিমাল টাইপোগ্রাফি ও নরম পেস্টেল গ্রেডিয়েন্ট ব্যবহার করুন।", now - 900_000L),
             thread("t-05", "চকলেটের অতিরিক্ত টুকরা ব্যাখ্যা", "চকলেট কাটার জ্যামিতিক বিভ্রমের পেছনে ক্ষেত্রফলের সূক্ষ্ম পরিবর্তন কাজ করে।", now - 1_200_000L),
             thread("t-06", "খিচুড়িতে মসলা দেওয়া", "ভাজা মুগডাল, তেজপাতা, দারুচিনি ও সামান্য ঘি স্বাদ দ্বিগুণ করে।", now - 1_500_000L),
@@ -116,7 +128,7 @@ object OfflineResponder {
             isBengali && (text.contains("কেমন") || text.contains("হাই") || text.contains("হেই")) ->
                 "আমি দারুণ আছি! ধন্যবাদ জিজ্ঞেস করার জন্য। \uD83D\uDE0A তুমি কেমন আছো? আজ কী নিয়ে কাজ করবে?"
             isBengali && (text.contains("লিকুইড গ্লাস") || text.contains("ব্লার")) ->
-                "সাদা পৃষ্ঠে Liquid Glass ফুটিয়ে তুলতে সূক্ষ্ম ১dp আউটার ডার্ক রিম, স্পেকুলার হাইলাইট ও AGSL লেন্স রিফ্র্যাকশন একসাথে কাজ করে।"
+                "এখন ড্রয়ারের সেটিংস (⚙️) আইকনে ট্যাপ করেই তুমি লাইভ ব্লার রেডিয়াস, রিফ্র্যাকশন ও ক্রোম্যাটিক অ্যাবারেশন নিজের মতো টিউন করতে পারবে!"
             isBengali ->
                 "দারুণ প্রশ্ন! \"$text\" নিয়ে আমি ধাপে ধাপে সহজভাবে ব্যাখ্যা দিতে পারি। সংক্ষেপে বলব নাকি বিস্তারিত?"
             lower.contains("how are you") ->
@@ -124,7 +136,7 @@ object OfflineResponder {
             lower.contains("hello") || lower.contains("hi") || lower.contains("hey") ->
                 "Hey there! \uD83D\uDC4B Good to see you. What would you like to explore today?"
             else ->
-                "Got it — \"$text\". Here's a quick response from 6 Instant running smoothly at 120Hz with Liquid Glass motion physics."
+                "Got it — \"$text\". Running smoothly at 120Hz with real hardware Liquid Glass blur & spring physics!"
         }
     }
 }

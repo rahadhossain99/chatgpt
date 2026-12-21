@@ -22,11 +22,11 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -44,10 +44,10 @@ import com.rahat.glasschat.motion.AppleRubberBandContainer
 import com.rahat.glasschat.motion.LocalAppleHaptics
 import com.rahat.glasschat.motion.applePressScale
 import com.rahat.glasschat.motion.messageEntrance
-import com.rahat.glasschat.optics.AppleGlassConfig
-import com.rahat.glasschat.optics.GlassStyle
+import com.rahat.glasschat.optics.BottomFadeBlur
 import com.rahat.glasschat.optics.LayerBackdropState
 import com.rahat.glasschat.optics.LocalAppleColors
+import com.rahat.glasschat.optics.LocalAppleGlassConfig
 import com.rahat.glasschat.optics.TopFadeBlur
 import com.rahat.glasschat.optics.appleLiquidGlass
 import com.rahat.glasschat.optics.recordBackdrop
@@ -68,10 +68,9 @@ fun ChatScreen(
     modifier: Modifier = Modifier
 ) {
     val colors = LocalAppleColors.current
+    val glassConfig = LocalAppleGlassConfig.current
     val haptics = LocalAppleHaptics.current
     val listState = rememberLazyListState()
-    var scrollOffsetPx by remember { mutableFloatStateOf(0f) }
-    var isScrolling by remember { mutableStateOf(false) }
 
     LaunchedEffect(thread.messages.size) {
         if (thread.messages.isNotEmpty()) {
@@ -84,23 +83,19 @@ fun ChatScreen(
             .fillMaxSize()
             .background(colors.background)
     ) {
-        // Content layer recorded once into the shared LayerBackdrop
+        // Content layer recorded live into the shared LayerBackdrop
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .recordBackdrop(backdrop)
         ) {
-            AppleRubberBandContainer(
-                modifier = Modifier.fillMaxSize(),
-                onScrollOffsetChange = { scrollOffsetPx = it },
-                onScrollingChange = { isScrolling = it }
-            ) {
+            AppleRubberBandContainer(modifier = Modifier.fillMaxSize()) {
                 LazyColumn(
                     state = listState,
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(
-                        top = 104.dp,
-                        bottom = 172.dp,
+                        top = 108.dp,
+                        bottom = 176.dp,
                         start = 18.dp,
                         end = 18.dp
                     ),
@@ -116,12 +111,21 @@ fun ChatScreen(
             }
         }
 
-        // Progressive top scroll-edge fade behind floating Liquid Glass pills
+        // True hardware progressive blur strips at top and bottom
         TopFadeBlur(
+            backdrop = backdrop,
             modifier = Modifier.align(Alignment.TopCenter),
-            height = 96.dp,
+            height = 98.dp,
             surfaceColor = colors.background,
-            scrollProgress = (scrollOffsetPx / 120f).coerceIn(0.4f, 1f)
+            config = glassConfig
+        )
+
+        BottomFadeBlur(
+            backdrop = backdrop,
+            modifier = Modifier.align(Alignment.BottomCenter),
+            height = 128.dp,
+            surfaceColor = colors.background,
+            config = glassConfig
         )
 
         // Floating top controls: left (=) pill and right (voice | ⋮) capsule
@@ -138,17 +142,15 @@ fun ChatScreen(
                 modifier = Modifier
                     .size(46.dp)
                     .shadow(
-                        elevation = 6.dp,
+                        elevation = 8.dp,
                         shape = CircleShape,
-                        ambientColor = Color(0x16000000),
-                        spotColor = Color(0x10000000)
+                        ambientColor = Color(0x1C000000),
+                        spotColor = Color(0x14000000)
                     )
                     .appleLiquidGlass(
                         backdrop = backdrop,
-                        config = AppleGlassConfig(style = GlassStyle.LIQUID, blurRadiusDp = 5f),
-                        shape = CircleShape,
-                        tintColor = Color(0xDCFFFFFF),
-                        frozen = isScrolling
+                        config = glassConfig,
+                        shape = CircleShape
                     )
                     .applePressScale(glassBulge = true, onClick = {
                         haptics.impactLight()
@@ -156,24 +158,22 @@ fun ChatScreen(
                     }),
                 contentAlignment = Alignment.Center
             ) {
-                MenuStaggeredIcon(color = colors.ink)
+                Icon(GlassIcons.MenuStaggered, contentDescription = "Menu", tint = colors.ink, modifier = Modifier.size(22.dp))
             }
 
             Row(
                 modifier = Modifier
                     .height(46.dp)
                     .shadow(
-                        elevation = 6.dp,
+                        elevation = 8.dp,
                         shape = CircleShape,
-                        ambientColor = Color(0x16000000),
-                        spotColor = Color(0x10000000)
+                        ambientColor = Color(0x1C000000),
+                        spotColor = Color(0x14000000)
                     )
                     .appleLiquidGlass(
                         backdrop = backdrop,
-                        config = AppleGlassConfig(style = GlassStyle.LIQUID, blurRadiusDp = 5f),
-                        shape = CircleShape,
-                        tintColor = Color(0xDCFFFFFF),
-                        frozen = isScrolling
+                        config = glassConfig,
+                        shape = CircleShape
                     )
                     .padding(horizontal = 6.dp),
                 verticalAlignment = Alignment.CenterVertically
@@ -185,7 +185,7 @@ fun ChatScreen(
                         .applePressScale(onClick = { haptics.impactLight() }),
                     contentAlignment = Alignment.Center
                 ) {
-                    VoiceWaveIcon(color = colors.ink)
+                    Icon(GlassIcons.VoiceWave, contentDescription = "Voice", tint = colors.ink, modifier = Modifier.size(21.dp))
                 }
                 Box(
                     modifier = Modifier
@@ -197,7 +197,7 @@ fun ChatScreen(
                         }),
                     contentAlignment = Alignment.Center
                 ) {
-                    MoreVertIcon(color = colors.ink)
+                    Icon(GlassIcons.MoreVert, contentDescription = "More", tint = colors.ink, modifier = Modifier.size(20.dp))
                 }
             }
         }
@@ -221,8 +221,7 @@ fun ChatScreen(
                 onModelClick = { haptics.selection() },
                 isExpanded = composerExpanded,
                 onExpandedChange = onComposerExpandedChange,
-                backdrop = backdrop,
-                frozen = isScrolling
+                backdrop = backdrop
             )
             if (!composerExpanded && composerText.isEmpty()) {
                 Spacer(modifier = Modifier.height(6.dp))
@@ -242,6 +241,8 @@ private fun MessageItem(
 ) {
     val colors = LocalAppleColors.current
     val haptics = LocalAppleHaptics.current
+    var liked by remember(message.id) { mutableStateOf(false) }
+    var disliked by remember(message.id) { mutableStateOf(false) }
 
     if (message.isUser) {
         Box(modifier = modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
@@ -272,20 +273,49 @@ private fun MessageItem(
                 horizontalArrangement = Arrangement.spacedBy(18.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                listOf("copy", "audio", "share").forEach { kind ->
-                    SmallActionIcon(
-                        kind = kind,
-                        color = colors.secondary,
-                        modifier = Modifier
-                            .size(17.dp)
-                            .applePressScale(onClick = { haptics.tick() })
-                    )
-                }
-                MoreVertIcon(
-                    color = colors.secondary,
-                    modifier = Modifier
-                        .size(17.dp)
-                        .applePressScale(onClick = { haptics.tick() })
+                Icon(
+                    imageVector = GlassIcons.Copy,
+                    contentDescription = "Copy",
+                    tint = colors.secondary,
+                    modifier = Modifier.size(18.dp).applePressScale(onClick = { haptics.confirm() })
+                )
+                Icon(
+                    imageVector = GlassIcons.ThumbUp,
+                    contentDescription = "Like",
+                    tint = if (liked) colors.accent else colors.secondary,
+                    modifier = Modifier.size(18.dp).applePressScale(onClick = {
+                        haptics.tick()
+                        liked = !liked
+                        if (liked) disliked = false
+                    })
+                )
+                Icon(
+                    imageVector = GlassIcons.ThumbDown,
+                    contentDescription = "Dislike",
+                    tint = if (disliked) colors.destructive else colors.secondary,
+                    modifier = Modifier.size(18.dp).applePressScale(onClick = {
+                        haptics.tick()
+                        disliked = !disliked
+                        if (disliked) liked = false
+                    })
+                )
+                Icon(
+                    imageVector = GlassIcons.Speaker,
+                    contentDescription = "Read aloud",
+                    tint = colors.secondary,
+                    modifier = Modifier.size(18.dp).applePressScale(onClick = { haptics.tick() })
+                )
+                Icon(
+                    imageVector = GlassIcons.Share,
+                    contentDescription = "Share",
+                    tint = colors.secondary,
+                    modifier = Modifier.size(18.dp).applePressScale(onClick = { haptics.tick() })
+                )
+                Icon(
+                    imageVector = GlassIcons.MoreVert,
+                    contentDescription = "More",
+                    tint = colors.secondary,
+                    modifier = Modifier.size(18.dp).applePressScale(onClick = { haptics.tick() })
                 )
             }
         }

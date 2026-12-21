@@ -63,12 +63,6 @@ class AppleHaptics(
         view.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK)
     }
 
-    fun impactHeavy() {
-        if (!canFire()) return
-        if (tryPrimitive(VibrationEffect.Composition.PRIMITIVE_THUD, 0.95f * intensity)) return
-        view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
-    }
-
     fun confirm() {
         if (!canFire()) return
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {

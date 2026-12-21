@@ -54,20 +54,17 @@ object AppleMotion {
 
     fun <T> instant(duration: Float = 0.14f, bounce: Float = 0.0f): SpringSpec<T> =
         iosSpring(duration = duration, bounce = bounce)
-
-    fun <T> gentle(duration: Float = 0.60f, bounce: Float = 0.0f): SpringSpec<T> =
-        iosSpring(duration = duration, bounce = bounce)
 }
 
 fun Modifier.applePressScale(
-    pressedScale: Float = 0.96f,
+    pressedScale: Float = 0.95f,
     glassBulge: Boolean = false,
     enabled: Boolean = true,
     interactionSource: MutableInteractionSource? = null,
     onClick: (() -> Unit)? = null
 ): Modifier = composed {
     val resolvedSource = interactionSource ?: remember { MutableInteractionSource() }
-    val safePressedScale = if (pressedScale.isFinite()) pressedScale.coerceIn(0.75f, 1.05f) else 0.96f
+    val safePressedScale = if (pressedScale.isFinite()) pressedScale.coerceIn(0.75f, 1.05f) else 0.95f
     val scale = remember { Animatable(1f) }
     val bulgeFactor = remember { Animatable(0f) }
     var isPressed by remember { mutableStateOf(false) }
@@ -93,12 +90,12 @@ fun Modifier.applePressScale(
         val targetScale = if (enabled && isPressed) safePressedScale else 1f
         val targetBulge = if (enabled && isPressed && glassBulge) 1f else 0f
         val scaleSpec: SpringSpec<Float> = when {
-            isPressed -> AppleMotion.interactive(duration = 0.16f, bounce = 0.0f)
-            glassBulge -> AppleMotion.snappy(duration = 0.30f, bounce = 0.24f)
-            else -> AppleMotion.snappy(duration = 0.26f, bounce = 0.12f)
+            isPressed -> AppleMotion.interactive(duration = 0.15f, bounce = 0.0f)
+            glassBulge -> AppleMotion.snappy(duration = 0.28f, bounce = 0.24f)
+            else -> AppleMotion.snappy(duration = 0.24f, bounce = 0.12f)
         }
         val bulgeSpec: SpringSpec<Float> = if (isPressed) {
-            AppleMotion.interactive(duration = 0.18f, bounce = 0.0f)
+            AppleMotion.interactive(duration = 0.16f, bounce = 0.0f)
         } else {
             AppleMotion.bouncy(duration = 0.34f, bounce = 0.22f)
         }
@@ -124,8 +121,8 @@ fun Modifier.applePressScale(
             val currentScale = if (scale.value.isFinite()) scale.value else 1f
             val currentBulge = if (bulgeFactor.value.isFinite()) bulgeFactor.value else 0f
             if (glassBulge) {
-                scaleX = currentScale * (1f + 0.014f * currentBulge)
-                scaleY = currentScale * (1f - 0.010f * currentBulge)
+                scaleX = currentScale * (1f + 0.018f * currentBulge)
+                scaleY = currentScale * (1f - 0.012f * currentBulge)
             } else {
                 scaleX = currentScale
                 scaleY = currentScale

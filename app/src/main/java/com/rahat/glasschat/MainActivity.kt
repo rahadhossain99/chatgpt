@@ -6,7 +6,6 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -21,7 +20,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
@@ -32,12 +30,15 @@ import com.rahat.glasschat.data.MenuAction
 import com.rahat.glasschat.data.OfflineResponder
 import com.rahat.glasschat.data.SampleChatRepository
 import com.rahat.glasschat.motion.LocalAppleHaptics
+import com.rahat.glasschat.motion.liquidDrawerGestures
 import com.rahat.glasschat.motion.rememberAppleHaptics
 import com.rahat.glasschat.motion.rememberLiquidDrawerState
+import com.rahat.glasschat.optics.AppleGlassConfig
 import com.rahat.glasschat.optics.GlassChatTheme
 import com.rahat.glasschat.optics.rememberLayerBackdropState
 import com.rahat.glasschat.ui.ChatContextMenu
 import com.rahat.glasschat.ui.ChatScreen
+import com.rahat.glasschat.ui.GlassSettingsSheet
 import com.rahat.glasschat.ui.SidebarDrawer
 import java.util.UUID
 
@@ -47,16 +48,19 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
 
         setContent {
-            GlassChatTheme(darkTheme = false) {
+            var darkTheme by remember { mutableStateOf(false) }
+            var glassConfig by remember { mutableStateOf(AppleGlassConfig()) }
+
+            GlassChatTheme(darkTheme = darkTheme, glassConfig = glassConfig) {
                 val haptics = rememberAppleHaptics()
-                val backdrop = rememberLayerBackdropState()
+                val chatBackdrop = rememberLayerBackdropState()
                 val drawerState = rememberLiquidDrawerState()
                 val density = LocalDensity.current
                 val screenWidthPx = with(density) {
                     LocalConfiguration.current.screenWidthDp.dp.toPx().coerceAtLeast(1f)
                 }
-                val drawerWidthPx = screenWidthPx * 0.84f
-                val thresholdVelocityPx = with(density) { 650.dp.toPx() }
+                val drawerWidthPx = screenWidthPx * 0.85f
+                val thresholdVelocityPx = with(density) { 500.dp.toPx() }
 
                 val threads = remember {
                     mutableStateListOf<ChatThread>().apply {
@@ -68,6 +72,7 @@ class MainActivity : ComponentActivity() {
                 var composerExpanded by remember { mutableStateOf(false) }
                 var selectedTab by remember { mutableStateOf(BottomTab.HOME) }
                 var showContextMenu by remember { mutableStateOf(false) }
+                var showGlassSettings by remember { mutableStateOf(false) }
 
                 val activeThread = threads.find { it.id == activeThreadId } ?: threads.first()
 
@@ -99,11 +104,10 @@ class MainActivity : ComponentActivity() {
                             text = OfflineResponder.generateReply(trimmed),
                             isUser = false
                         )
-                        val updated = threads[idx].copy(
+                        threads[idx] = threads[idx].copy(
                             messages = threads[idx].messages + userMsg + replyMsg,
                             preview = replyMsg.text
                         )
-                        threads[idx] = updated
                     }
                     composerText = ""
                     composerExpanded = false
@@ -113,31 +117,26 @@ class MainActivity : ComponentActivity() {
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
-                            .background(Color(0xFFF6F6F8))
-                            .pointerInput(drawerWidthPx) {
-                                detectHorizontalDragGestures(
-                                    onDragEnd = { drawerState.settle(0f, thresholdVelocityPx) },
-                                    onHorizontalDrag = { change, dragAmount ->
-                                        if (drawerState.isOpen || change.position.x < 90f) {
-                                            drawerState.dragBy(dragAmount, drawerWidthPx)
-                                        }
-                                    }
-                                )
-                            }
+                            .background(if (darkTheme) Color(0xFF121215) else Color(0xFFFAFAFC))
+                            .liquidDrawerGestures(
+                                drawerState = drawerState,
+                                drawerWidthPx = drawerWidthPx,
+                                thresholdVelocityPx = thresholdVelocityPx,
+                                onSnapFeedback = { haptics.impactMedium() }
+                            )
                     ) {
-                        // Slide-out sidebar drawer beneath parallax foreground chat
-                        if (drawerState.progress > 0.01f) {
+                        // Slide-out sidebar drawer with its own live hardware blur backdrop
+                        if (drawerState.progress > 0.005f) {
                             SidebarDrawer(
                                 threads = threads,
                                 activeThreadId = activeThread.id,
-                                backdrop = backdrop,
                                 onSelectThread = { chosen ->
                                     activeThreadId = chosen.id
                                     drawerState.close()
                                 },
                                 onNewChat = { createNewChat() },
                                 onSearchClick = { haptics.tick() },
-                                onSettingsClick = { haptics.tick() },
+                                onSettingsClick = { showGlassSettings = true },
                                 modifier = Modifier.graphicsLayer {
                                     alpha = drawerState.progress.coerceIn(0f, 1f)
                                     translationX = -drawerWidthPx * 0.14f * (1f - drawerState.progress)
@@ -154,7 +153,7 @@ class MainActivity : ComponentActivity() {
                                     translationX = drawerWidthPx * p
                                     scaleX = drawerState.backgroundScale
                                     scaleY = drawerState.backgroundScale
-                                    shadowElevation = 24f * p
+                                    shadowElevation = 28f * p
                                 }
                                 .clip(RoundedCornerShape(drawerState.backgroundCornerRadius))
                         ) {
@@ -163,7 +162,7 @@ class MainActivity : ComponentActivity() {
                                 composerText = composerText,
                                 composerExpanded = composerExpanded,
                                 selectedTab = selectedTab,
-                                backdrop = backdrop,
+                                backdrop = chatBackdrop,
                                 onComposerTextChange = { composerText = it },
                                 onComposerExpandedChange = { composerExpanded = it },
                                 onSendMessage = { sendMessage() },
@@ -176,7 +175,7 @@ class MainActivity : ComponentActivity() {
                                 Box(
                                     modifier = Modifier
                                         .fillMaxSize()
-                                        .background(Color.Black.copy(alpha = 0.06f * drawerState.progress))
+                                        .background(Color.Black.copy(alpha = 0.08f * drawerState.progress))
                                         .clickable(
                                             interactionSource = remember { MutableInteractionSource() },
                                             indication = null,
@@ -190,7 +189,7 @@ class MainActivity : ComponentActivity() {
                         ChatContextMenu(
                             visible = showContextMenu,
                             chatTitle = activeThread.title,
-                            backdrop = backdrop,
+                            backdrop = chatBackdrop,
                             onDismiss = { showContextMenu = false },
                             onActionClick = { action ->
                                 when (action) {
@@ -204,6 +203,16 @@ class MainActivity : ComponentActivity() {
                                     else -> haptics.confirm()
                                 }
                             }
+                        )
+
+                        // Live Liquid Glass Studio bottom sheet
+                        GlassSettingsSheet(
+                            visible = showGlassSettings,
+                            config = glassConfig,
+                            darkTheme = darkTheme,
+                            onConfigChange = { glassConfig = it },
+                            onDarkThemeChange = { darkTheme = it },
+                            onDismiss = { showGlassSettings = false }
                         )
                     }
                 }

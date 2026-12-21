@@ -22,6 +22,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -50,10 +51,9 @@ import androidx.compose.ui.unit.sp
 import com.rahat.glasschat.motion.AppleMotion
 import com.rahat.glasschat.motion.LocalAppleHaptics
 import com.rahat.glasschat.motion.applePressScale
-import com.rahat.glasschat.optics.AppleGlassConfig
-import com.rahat.glasschat.optics.GlassStyle
 import com.rahat.glasschat.optics.LayerBackdropState
 import com.rahat.glasschat.optics.LocalAppleColors
+import com.rahat.glasschat.optics.LocalAppleGlassConfig
 import com.rahat.glasschat.optics.appleLiquidGlass
 
 @Composable
@@ -67,13 +67,13 @@ fun ComposerBar(
     isExpanded: Boolean,
     onExpandedChange: (Boolean) -> Unit,
     backdrop: LayerBackdropState,
-    frozen: Boolean = false,
     modifier: Modifier = Modifier,
     modelBadgeNumber: String = "6",
     modelBadgeName: String = "Instant",
     focusRequester: FocusRequester = remember { FocusRequester() }
 ) {
     val colors = LocalAppleColors.current
+    val glassConfig = LocalAppleGlassConfig.current
     val haptics = LocalAppleHaptics.current
     var isFocused by remember { mutableStateOf(false) }
     val expanded = isExpanded || isFocused || text.isNotEmpty()
@@ -93,15 +93,13 @@ fun ComposerBar(
             .shadow(
                 elevation = if (expanded) 12.dp else 8.dp,
                 shape = shape,
-                ambientColor = Color(0x18000000),
-                spotColor = Color(0x14000000)
+                ambientColor = Color(0x1E000000),
+                spotColor = Color(0x16000000)
             )
             .appleLiquidGlass(
                 backdrop = backdrop,
-                config = AppleGlassConfig(style = GlassStyle.LIQUID, blurRadiusDp = 6f),
-                shape = shape,
-                tintColor = Color(0xECFFFFFF),
-                frozen = frozen
+                config = glassConfig,
+                shape = shape
             )
     ) {
         AnimatedContent(
@@ -150,14 +148,14 @@ fun ComposerBar(
                     ) {
                         Box(
                             modifier = Modifier
-                                .size(34.dp)
+                                .size(36.dp)
                                 .applePressScale(onClick = {
                                     haptics.tick()
                                     onAttachClick()
                                 }),
                             contentAlignment = Alignment.Center
                         ) {
-                            PlusIcon(color = colors.ink)
+                            Icon(GlassIcons.Plus, contentDescription = "Attach", tint = colors.ink, modifier = Modifier.size(22.dp))
                         }
                         Spacer(modifier = Modifier.width(6.dp))
                         Row(
@@ -196,7 +194,7 @@ fun ComposerBar(
                                     }),
                                 contentAlignment = Alignment.Center
                             ) {
-                                SendArrowIcon(color = Color.White)
+                                Icon(GlassIcons.SendArrow, contentDescription = "Send", tint = Color.White, modifier = Modifier.size(19.dp))
                             }
                         } else {
                             Box(
@@ -208,7 +206,7 @@ fun ComposerBar(
                                     }),
                                 contentAlignment = Alignment.Center
                             ) {
-                                MicIcon(color = colors.ink)
+                                Icon(GlassIcons.Mic, contentDescription = "Voice", tint = colors.ink, modifier = Modifier.size(21.dp))
                             }
                         }
                     }
@@ -226,9 +224,9 @@ fun ComposerBar(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    PlusIcon(color = colors.ink)
+                    Icon(GlassIcons.Plus, contentDescription = "Attach", tint = colors.ink, modifier = Modifier.size(22.dp))
                     Text("Ask ChatGPT", color = Color(0xFF8E8E93), fontSize = 16.sp)
-                    MicIcon(color = colors.ink)
+                    Icon(GlassIcons.Mic, contentDescription = "Voice", tint = colors.ink, modifier = Modifier.size(21.dp))
                 }
             }
         }

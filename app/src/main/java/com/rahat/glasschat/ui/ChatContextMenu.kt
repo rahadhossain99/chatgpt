@@ -5,16 +5,19 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -22,11 +25,10 @@ import com.rahat.glasschat.data.MenuAction
 import com.rahat.glasschat.motion.ContextMenuMorphContainer
 import com.rahat.glasschat.motion.LocalAppleHaptics
 import com.rahat.glasschat.motion.applePressScale
-import com.rahat.glasschat.optics.AppleGlassConfig
 import com.rahat.glasschat.optics.AppleSeparatorThickness
-import com.rahat.glasschat.optics.GlassStyle
 import com.rahat.glasschat.optics.LayerBackdropState
 import com.rahat.glasschat.optics.LocalAppleColors
+import com.rahat.glasschat.optics.LocalAppleGlassConfig
 import com.rahat.glasschat.optics.appleLiquidGlass
 
 @Composable
@@ -38,6 +40,7 @@ fun ChatContextMenu(
     onActionClick: (MenuAction) -> Unit
 ) {
     val colors = LocalAppleColors.current
+    val glassConfig = LocalAppleGlassConfig.current
     val haptics = LocalAppleHaptics.current
     val menuShape = RoundedCornerShape(24.dp)
 
@@ -50,24 +53,24 @@ fun ChatContextMenu(
             modifier = Modifier
                 .statusBarsPadding()
                 .padding(top = 8.dp, end = 14.dp)
-                .width(236.dp)
+                .width(244.dp)
                 .shadow(
-                    elevation = 22.dp,
+                    elevation = 24.dp,
                     shape = menuShape,
-                    ambientColor = Color(0x22000000),
-                    spotColor = Color(0x1C000000)
+                    ambientColor = Color(0x28000000),
+                    spotColor = Color(0x20000000)
                 )
                 .appleLiquidGlass(
                     backdrop = backdrop,
-                    config = AppleGlassConfig(style = GlassStyle.LIQUID, blurRadiusDp = 12f),
+                    config = glassConfig.copy(blurRadiusDp = (glassConfig.blurRadiusDp + 6f).coerceAtMost(20f)),
                     shape = menuShape,
-                    tintColor = Color(0xF5FFFFFF)
+                    tintOverride = if (colors.isLight) Color(0xBDFFFFFF) else Color(0xB81C1C1E)
                 )
                 .padding(vertical = 8.dp)
         ) {
             MenuRow(
                 action = MenuAction.NEW_CHAT,
-                iconKind = "edit",
+                icon = GlassIcons.ComposeEdit,
                 textColor = colors.ink,
                 onClick = {
                     haptics.impactLight()
@@ -88,14 +91,22 @@ fun ChatContextMenu(
             )
             MenuAction.entries.drop(1).forEach { action ->
                 val color = if (action.isDestructive) colors.destructive else colors.ink
-                val iconKind = when (action) {
-                    MenuAction.SHARE -> "share"
-                    MenuAction.DELETE -> "trash"
-                    else -> "dot"
+                val iconVector = when (action) {
+                    MenuAction.NEW_CHAT -> GlassIcons.ComposeEdit
+                    MenuAction.SHARE -> GlassIcons.Share
+                    MenuAction.PIN -> GlassIcons.Pin
+                    MenuAction.LOCK -> GlassIcons.Lock
+                    MenuAction.ADD_TO_PROJECT -> GlassIcons.FolderPlus
+                    MenuAction.PLUGINS -> GlassIcons.Plugin
+                    MenuAction.UPLOADED_FILES -> GlassIcons.Paperclip
+                    MenuAction.FIND_IN_CHAT -> GlassIcons.Search
+                    MenuAction.ADD_TO_HOME -> GlassIcons.HomeOutline
+                    MenuAction.ARCHIVE -> GlassIcons.Archive
+                    MenuAction.DELETE -> GlassIcons.Trash
                 }
                 MenuRow(
                     action = action,
-                    iconKind = iconKind,
+                    icon = iconVector,
                     textColor = color,
                     onClick = {
                         if (action.isDestructive) haptics.reject() else haptics.tick()
@@ -111,7 +122,7 @@ fun ChatContextMenu(
 @Composable
 private fun MenuRow(
     action: MenuAction,
-    iconKind: String,
+    icon: ImageVector,
     textColor: Color,
     onClick: () -> Unit
 ) {
@@ -122,11 +133,12 @@ private fun MenuRow(
             .padding(horizontal = 18.dp, vertical = 11.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        if (iconKind == "edit") {
-            ComposeEditIcon(color = textColor)
-        } else {
-            SmallActionIcon(kind = iconKind, color = textColor)
-        }
+        Icon(
+            imageVector = icon,
+            contentDescription = action.label,
+            tint = textColor,
+            modifier = Modifier.size(20.dp)
+        )
         Spacer(modifier = Modifier.width(14.dp))
         Text(
             text = action.label,
@@ -136,7 +148,12 @@ private fun MenuRow(
             modifier = Modifier.weight(1f)
         )
         if (action.hasChevron) {
-            SmallActionIcon(kind = "chevron", color = Color(0xFF9CA3AF))
+            Icon(
+                imageVector = GlassIcons.ChevronRight,
+                contentDescription = null,
+                tint = Color(0xFF9CA3AF),
+                modifier = Modifier.size(16.dp)
+            )
         }
     }
 }

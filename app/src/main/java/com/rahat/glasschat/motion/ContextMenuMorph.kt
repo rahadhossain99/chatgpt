@@ -35,7 +35,7 @@ fun ContextMenuMorphContainer(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color.Black.copy(alpha = 0.04f))
+                .background(Color.Black.copy(alpha = 0.05f))
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
@@ -48,9 +48,9 @@ fun ContextMenuMorphContainer(
         AnimatedVisibility(
             visible = visible,
             enter = scaleIn(
-                initialScale = 0.78f,
+                initialScale = 0.76f,
                 transformOrigin = TransformOrigin(0.92f, 0.04f),
-                animationSpec = AppleMotion.snappy(duration = 0.32f, bounce = 0.14f)
+                animationSpec = AppleMotion.snappy(duration = 0.32f, bounce = 0.16f)
             ) + fadeIn(animationSpec = AppleMotion.instant(duration = 0.16f)),
             exit = scaleOut(
                 targetScale = 0.84f,

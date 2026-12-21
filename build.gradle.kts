@@ -1,5 +1,4 @@
-// AGP 9.5.0 enables built-in Kotlin by default.
-// Built-in Kotlin enabled by default.
+// AGP 9.5.0 includes built-in Kotlin support.
 plugins {
     id("com.android.application") version "9.5.0" apply false
     id("org.jetbrains.kotlin.plugin.compose") version "2.3.10" apply false

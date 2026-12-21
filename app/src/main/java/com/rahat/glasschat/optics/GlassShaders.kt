@@ -61,6 +61,10 @@ const val ROUNDED_RECT_REFRACTION_AGSL: String = """
 
         float edgeDist = -sd;
         float h = max(refractionHeight, 1.0);
+        if (edgeDist >= h) {
+            return sampleClamped(coord, size);
+        }
+
         float normalizedEdge = clamp(1.0 - (edgeDist / h), 0.0, 1.0);
         float lensProfile = circleMap(normalizedEdge);
 
@@ -70,17 +74,18 @@ const val ROUNDED_RECT_REFRACTION_AGSL: String = """
         if (depthEffect > 0.001) {
             float2 radial = p / halfSize;
             float rLen = max(length(radial), 1e-4);
-            float depthWeight = clamp(depthEffect, 0.0, 1.0) * (1.0 - normalizedEdge * 0.6);
-            normal = normalize(mix(grad, radial / rLen, depthWeight * 0.45));
+            float depthWeight = clamp(depthEffect, 0.0, 1.0) * (1.0 - normalizedEdge * 0.5);
+            normal = normalize(mix(grad, radial / rLen, depthWeight * 0.42));
         }
 
+        // Inward magnifying bevel refraction
         float2 displacement = -normal * (refractionAmount * lensProfile);
         float2 baseUv = coord + displacement;
 
         if (chromaticAberration > 0.001) {
             float2 quad = abs(p) / halfSize;
-            float cornerFactor = 0.6 + 0.8 * (quad.x * quad.y);
-            float2 caOffset = displacement * (chromaticAberration * 0.14 * cornerFactor);
+            float cornerFactor = 0.55 + 0.85 * (quad.x * quad.y);
+            float2 caOffset = displacement * (chromaticAberration * 0.18 * cornerFactor);
             half r = sampleClamped(baseUv + caOffset, size).r;
             half4 gSample = sampleClamped(baseUv, size);
             half b = sampleClamped(baseUv - caOffset, size).b;
@@ -113,6 +118,19 @@ object RuntimeShaderCache {
 }
 
 @RequiresApi(Build.VERSION_CODES.S)
+fun buildScrollBlurRenderEffect(
+    blurRadiusDp: Float,
+    density: Float,
+    vibrancy: Float = 1.45f
+): RenderEffect {
+    val cm = ColorMatrix().apply { setSaturation(vibrancy.coerceIn(0.8f, 2.5f)) }
+    val colorEffect = RenderEffect.createColorFilterEffect(ColorMatrixColorFilter(cm))
+    val blurPx = (blurRadiusDp * density).coerceAtLeast(1f)
+    val blurEffect = RenderEffect.createBlurEffect(blurPx, blurPx, Shader.TileMode.CLAMP)
+    return RenderEffect.createChainEffect(blurEffect, colorEffect)
+}
+
+@RequiresApi(Build.VERSION_CODES.S)
 fun buildLiquidGlassRenderEffect(
     widthPx: Float,
     heightPx: Float,
@@ -125,7 +143,7 @@ fun buildLiquidGlassRenderEffect(
     enableRefraction: Boolean = true
 ): RenderEffect {
     val saturationMatrix = ColorMatrix().apply {
-        setSaturation(config.vibrancy.coerceIn(0f, 3f))
+        setSaturation(config.vibrancy.coerceIn(0.8f, 2.6f))
     }
     var effect: RenderEffect = RenderEffect.createColorFilterEffect(
         ColorMatrixColorFilter(saturationMatrix)
@@ -133,11 +151,7 @@ fun buildLiquidGlassRenderEffect(
 
     val blurPx = (config.blurRadiusDp * density).coerceAtLeast(0f)
     if (blurPx > 0.5f) {
-        val blurEffect = RenderEffect.createBlurEffect(
-            blurPx,
-            blurPx,
-            Shader.TileMode.CLAMP
-        )
+        val blurEffect = RenderEffect.createBlurEffect(blurPx, blurPx, Shader.TileMode.CLAMP)
         effect = RenderEffect.createChainEffect(blurEffect, effect)
     }
 
@@ -145,13 +159,13 @@ fun buildLiquidGlassRenderEffect(
         enableRefraction &&
         config.style == GlassStyle.LIQUID &&
         Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-        widthPx > 1f &&
-        heightPx > 1f
+        widthPx > 2f &&
+        heightPx > 2f
     ) {
         val minDim = minOf(widthPx, heightPx)
         val halfMin = minDim * 0.5f
-        val refractionHeightPx = (halfMin * config.lensHeightFraction.coerceIn(0.05f, 1.0f)).coerceAtLeast(1f)
-        val refractionAmountPx = refractionHeightPx * 0.36f * config.lensAmountFraction.coerceIn(0f, 1.5f)
+        val refractionHeightPx = (halfMin * config.lensHeightFraction.coerceIn(0.10f, 1.0f)).coerceAtLeast(2f)
+        val refractionAmountPx = refractionHeightPx * 0.45f * config.lensAmountFraction.coerceIn(0f, 1.6f)
 
         val refractionEffect = RuntimeShaderCache.withRefractionShader { shader ->
             shader.setFloatUniform("size", widthPx, heightPx)
@@ -165,7 +179,7 @@ fun buildLiquidGlassRenderEffect(
             shader.setFloatUniform("refractionHeight", refractionHeightPx)
             shader.setFloatUniform("refractionAmount", refractionAmountPx)
             shader.setFloatUniform("depthEffect", if (config.depthEffect) 1f else 0f)
-            shader.setFloatUniform("chromaticAberration", if (config.chromaticAberration) 1f else 0f)
+            shader.setFloatUniform("chromaticAberration", if (config.chromaticAberration) 0.45f else 0f)
             RenderEffect.createRuntimeShaderEffect(shader, "content")
         }
         effect = RenderEffect.createChainEffect(refractionEffect, effect)

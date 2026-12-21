@@ -11,8 +11,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -66,6 +68,11 @@ fun FloatingBottomNav(
             tabs.forEach { tab ->
                 val isSelected = tab == selectedTab
                 val tint = if (isSelected) colors.ink else colors.secondary
+                val vector = when (tab) {
+                    BottomTab.HOME -> if (isSelected) GlassIcons.HomeFilled else GlassIcons.HomeOutline
+                    BottomTab.DOTS -> GlassIcons.DotsCloud
+                    BottomTab.MORE -> GlassIcons.GridMore
+                }
                 Box(
                     modifier = Modifier
                         .weight(1f)
@@ -76,11 +83,12 @@ fun FloatingBottomNav(
                         }),
                     contentAlignment = Alignment.Center
                 ) {
-                    when (tab) {
-                        BottomTab.HOME -> HomeGlyphIcon(color = tint, filled = isSelected)
-                        BottomTab.DOTS -> DotsCloudIcon(color = tint)
-                        BottomTab.MORE -> GridMoreIcon(color = tint)
-                    }
+                    Icon(
+                        imageVector = vector,
+                        contentDescription = tab.label,
+                        tint = tint,
+                        modifier = Modifier.size(22.dp)
+                    )
                 }
             }
         }

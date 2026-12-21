@@ -33,14 +33,11 @@ fun iosRubberBand(x: Float, d: Float, c: Float = 0.55f): Float {
 fun AppleRubberBandContainer(
     modifier: Modifier = Modifier,
     resistance: Float = 0.55f,
-    onScrollOffsetChange: ((Float) -> Unit)? = null,
-    onScrollingChange: ((Boolean) -> Unit)? = null,
     content: @Composable BoxScope.() -> Unit
 ) {
     val scope = rememberCoroutineScope()
     val visualOffset = remember { Animatable(0f) }
     var viewportHeight by remember { mutableFloatStateOf(0f) }
-    var cumulativeOffset by remember { mutableFloatStateOf(0f) }
 
     val connection = remember(resistance) {
         object : NestedScrollConnection {
@@ -49,15 +46,9 @@ fun AppleRubberBandContainer(
                 available: Offset,
                 source: NestedScrollSource
             ): Offset {
-                if (consumed.y != 0f) {
-                    cumulativeOffset = (cumulativeOffset - consumed.y).coerceAtLeast(0f)
-                    onScrollOffsetChange?.invoke(cumulativeOffset)
-                    onScrollingChange?.invoke(true)
-                }
                 if (source == NestedScrollSource.UserInput && available.y != 0f && viewportHeight > 0f) {
                     val damped = iosRubberBand(visualOffset.value + available.y, viewportHeight, resistance)
                     scope.launch { visualOffset.snapTo(damped) }
-                    onScrollingChange?.invoke(true)
                     return Offset(0f, available.y)
                 }
                 return Offset.Zero
@@ -65,7 +56,6 @@ fun AppleRubberBandContainer(
 
             override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
                 visualOffset.animateTo(0f, animationSpec = AppleMotion.smooth())
-                onScrollingChange?.invoke(false)
                 return Velocity.Zero
             }
         }

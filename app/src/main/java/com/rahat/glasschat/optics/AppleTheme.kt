@@ -4,7 +4,6 @@ import android.app.ActivityManager
 import android.content.Context
 import android.os.Build
 import android.os.PowerManager
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
@@ -25,7 +24,7 @@ import androidx.compose.ui.unit.sp
 data class AppleColors(
     val background: Color,
     val surface: Color,
-    val surfaceElevated: Color,
+    val drawerBackground: Color,
     val userBubble: Color,
     val accent: Color,
     val onAccent: Color,
@@ -35,15 +34,13 @@ data class AppleColors(
     val secondary: Color,
     val separator: Color,
     val glassTint: Color,
-    val glassBorderSpecular: Color,
-    val glassBorderOuter: Color,
     val isLight: Boolean
 )
 
 val LightAppleColors = AppleColors(
     background = Color(0xFFFFFFFF),
     surface = Color(0xFFFFFFFF),
-    surfaceElevated = Color(0xFFFFFFFF),
+    drawerBackground = Color(0xFFFAFAFC),
     userBubble = Color(0xFFEFF7F0),
     accent = Color(0xFF00C853),
     onAccent = Color(0xFFFFFFFF),
@@ -52,16 +49,15 @@ val LightAppleColors = AppleColors(
     ink = Color(0xFF111111),
     secondary = Color(0xFF6B7280),
     separator = Color(0xFFE5E7EB),
-    glassTint = Color(0xCCFFFFFF),
-    glassBorderSpecular = Color(0xEBFFFFFF),
-    glassBorderOuter = Color(0x1C000000),
+    // Calibrated 42% translucent white so real blur & AGSL lens refraction shine through!
+    glassTint = Color(0x6BFFFFFF),
     isLight = true
 )
 
 val DarkAppleColors = AppleColors(
-    background = Color(0xFF000000),
+    background = Color(0xFF0B0B0D),
     surface = Color(0xFF1C1C1E),
-    surfaceElevated = Color(0xFF2C2C2E),
+    drawerBackground = Color(0xFF121215),
     userBubble = Color(0xFF16301E),
     accent = Color(0xFF00E676),
     onAccent = Color(0xFF002910),
@@ -70,9 +66,8 @@ val DarkAppleColors = AppleColors(
     ink = Color(0xFFF5F5F7),
     secondary = Color(0xFF9CA3AF),
     separator = Color(0xFF3A3A3C),
-    glassTint = Color(0x991C1C1E),
-    glassBorderSpecular = Color(0x66FFFFFF),
-    glassBorderOuter = Color(0x33000000),
+    // iOS 26 dark glass = subtle +15% white lift, not dark smoke
+    glassTint = Color(0x26FFFFFF),
     isLight = false
 )
 
@@ -95,26 +90,18 @@ enum class GlassRenderTier {
 @Immutable
 data class AppleGlassConfig(
     val style: GlassStyle = GlassStyle.LIQUID,
-    val vibrancy: Float = 1.8f,
-    val blurRadiusDp: Float = 5f,
-    val lensHeightFraction: Float = 0.60f,
-    val lensAmountFraction: Float = 0.69f,
-    val chromaticAberration: Boolean = false,
-    val depthEffect: Boolean = false,
-    val outerRimAlphaLight: Float = 0.11f,
-    val outerRimAlphaDark: Float = 0.20f
+    val vibrancy: Float = 1.85f,
+    val blurRadiusDp: Float = 8f,
+    val scrollBlurRadiusDp: Float = 18f,
+    val lensHeightFraction: Float = 0.65f,
+    val lensAmountFraction: Float = 0.85f,
+    val chromaticAberration: Boolean = true,
+    val depthEffect: Boolean = true,
+    val tintAlphaLight: Float = 0.42f,
+    val tintAlphaDark: Float = 0.16f
 )
 
 val LocalAppleGlassConfig = staticCompositionLocalOf { AppleGlassConfig() }
-
-fun isAppleGlassAllowed(context: Context): Boolean {
-    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return false
-    val activityManager = context.getSystemService(ActivityManager::class.java)
-    if (activityManager?.isLowRamDevice == true) return false
-    val powerManager = context.getSystemService(PowerManager::class.java)
-    if (powerManager?.isPowerSaveMode == true) return false
-    return true
-}
 
 fun resolveGlassRenderTier(
     context: Context,
@@ -134,36 +121,26 @@ fun resolveGlassRenderTier(
     }
 }
 
-fun glassResolutionScale(blurRadiusDp: Float): Float {
-    if (blurRadiusDp <= 1f) return 1.0f
-    val t = ((blurRadiusDp - 1f) / 23f).coerceIn(0f, 1f)
-    return (1.0f - (0.70f * t)).coerceIn(0.30f, 1.0f)
-}
-
-// Drop in Noto Sans Bengali or Anek Bangla font files under res/font/ when desired.
 val GlassChatFontFamily: FontFamily = FontFamily.SansSerif
 
-fun TextStyle.withTabularNumbers(): TextStyle = copy(fontFeatureSettings = "tnum")
-
 val GlassChatTypography = Typography(
-    headlineMedium = TextStyle(
+    headlineSmall = TextStyle(
         fontFamily = GlassChatFontFamily,
         fontWeight = FontWeight.SemiBold,
-        fontSize = 24.sp,
-        lineHeight = 32.4.sp,
-        letterSpacing = (-0.25).sp
+        fontSize = 20.sp,
+        lineHeight = 27.sp
     ),
     titleLarge = TextStyle(
         fontFamily = GlassChatFontFamily,
         fontWeight = FontWeight.SemiBold,
         fontSize = 18.sp,
-        lineHeight = 24.3.sp
+        lineHeight = 24.5.sp
     ),
     titleMedium = TextStyle(
         fontFamily = GlassChatFontFamily,
         fontWeight = FontWeight.Medium,
         fontSize = 16.sp,
-        lineHeight = 21.6.sp
+        lineHeight = 22.sp
     ),
     bodyLarge = TextStyle(
         fontFamily = GlassChatFontFamily,
@@ -188,18 +165,6 @@ val GlassChatTypography = Typography(
         fontWeight = FontWeight.SemiBold,
         fontSize = 14.sp,
         lineHeight = 20.sp
-    ),
-    labelMedium = TextStyle(
-        fontFamily = GlassChatFontFamily,
-        fontWeight = FontWeight.Medium,
-        fontSize = 12.sp,
-        lineHeight = 17.sp
-    ),
-    labelSmall = TextStyle(
-        fontFamily = GlassChatFontFamily,
-        fontWeight = FontWeight.Medium,
-        fontSize = 11.sp,
-        lineHeight = 16.sp
     )
 )
 

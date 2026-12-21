@@ -1,7 +1,7 @@
 package com.rahat.glasschat.motion
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.foundation.gestures.awaitEachPointer
+import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.awaitHorizontalTouchSlopOrCancellation
 import androidx.compose.foundation.gestures.horizontalDrag
@@ -96,7 +96,7 @@ fun Modifier.liquidDrawerGestures(
     thresholdVelocityPx: Float,
     onSnapFeedback: () -> Unit
 ): Modifier = this.pointerInput(drawerState, drawerWidthPx, thresholdVelocityPx) {
-    awaitEachPointer {
+    awaitEachGesture {
         val down = awaitFirstDown(requireUnconsumed = false)
         val velocityTracker = VelocityTracker()
         velocityTracker.addPosition(down.uptimeMillis, down.position)

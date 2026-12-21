@@ -1,14 +1,14 @@
 # chatgpt
 
-> **Zip2Git** অ্যান্ড্রয়েড অ্যাপের মাধ্যমে `GlassChatMotion-v2.1.0.zip` থেকে স্বয়ংক্রিয়ভাবে আপলোড করা হয়েছে।
+> **Zip2Git** অ্যান্ড্রয়েড অ্যাপের মাধ্যমে `GlassChatMotion-v2.2.0.zip` থেকে স্বয়ংক্রিয়ভাবে আপলোড করা হয়েছে।
 
 ## প্রজেক্ট সারসংক্ষেপ
-- **মোট ফাইল:** 27টি (137.9 KB)
+- **মোট ফাইল:** 27টি (137.8 KB)
 - **ব্রাঞ্চ:** `main`
 - **jsDelivr CDN লিংক:** `https://cdn.jsdelivr.net/gh/rahadhossain99/chatgpt@main/`
 
 ## ফাইল তালিকা
-- `.github/workflows/build-apk.yml` (4.2 KB)
+- `.github/workflows/build-apk.yml` (4.1 KB)
 - `app/build.gradle.kts` (2.8 KB)
 - `app/proguard-rules.pro` (265 B)
 - `app/src/main/AndroidManifest.xml` (751 B)

@@ -35,7 +35,7 @@ jobs:
 
       - name: Cache Android SDK Platform & Build Tools
         id: sdk-cache
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: |
             ${{ env.ANDROID_SDK_ROOT }}/platforms/android-37.1
@@ -53,10 +53,10 @@ jobs:
             ln -s "$ANDROID_SDK_ROOT/platforms/android-37.1" "$ANDROID_SDK_ROOT/platforms/android-37.0"
           fi
 
-      - name: Set up Gradle (with Smart Build Cache)
+      - name: Set up Gradle (9.9.4 + Smart Build Cache)
         uses: gradle/actions/setup-gradle@v6
         with:
-          gradle-version: "9.6.0"
+          gradle-version: "9.9.4"
           cache-read-only: false
 
       - name: Configure Signing Keystore
@@ -87,24 +87,23 @@ jobs:
           mkdir -p dist
           if [ "$TYPE" = "debug" ]; then
             gradle assembleDebug --build-cache --no-daemon --stacktrace
-            cp app/build/outputs/apk/debug/*.apk dist/GlassChatMotion-v2.1.0-debug.apk
+            cp app/build/outputs/apk/debug/*.apk dist/GlassChatMotion-v2.2.0-debug.apk
           else
             gradle assembleRelease --build-cache --no-daemon --stacktrace
-            cp app/build/outputs/apk/release/*.apk dist/GlassChatMotion-v2.1.0.apk
+            cp app/build/outputs/apk/release/*.apk dist/GlassChatMotion-v2.2.0.apk
           fi
           ls -lh dist/
 
       - name: Publish APK to GitHub Releases
         uses: softprops/action-gh-release@v3
         with:
-          tag_name: v2.1.0
-          name: GlassChat Motion v2.1.0
+          tag_name: v2.2.0
+          name: GlassChat Motion v2.2.0
           make_latest: "true"
           fail_on_unmatched_files: true
           files: dist/*.apk
           body: |
-            **GlassChat Motion v2.1.0** — Fixed CI Signing Expression, Draw-Phase Jitter & Fast Caching:
-            - Fixed GitHub Actions invalid `env.*` step expression that blocked APK builds
-            - Fixed draw-phase state mutation in `LayerBackdropGlass.kt` for buttery 120Hz scrolling
-            - Added Gradle Build Cache, Configuration Cache, Parallel builds & Android SDK Cache (~1–2 min warm builds)
-            - Added optional fast `debug` build toggle under Actions -> Run workflow
+            **GlassChat Motion v2.2.0** — Latest Gradle 9.9.4 + actions/cache@v6:
+            - Upgraded Gradle from 9.6.0 -> **9.9.4** (Dec 2026 latest)
+            - Upgraded `actions/cache@v4` -> **`actions/cache@v6`** (Node 24, zero deprecation warnings)
+            - Smart Gradle Build Cache, Configuration Cache, Parallel builds & Android SDK Cache
